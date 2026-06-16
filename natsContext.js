@@ -3,6 +3,8 @@ import { Kvm } from '@nats-io/kv'
 import { connect } from '@nats-io/transport-node'
 import assert from 'node:assert'
 
+export { headers } from '@nats-io/nats-core'
+
 const allConnections = []
 
 export const createNatsContext = (config) => {
@@ -25,13 +27,13 @@ export const createNatsContext = (config) => {
             return _target.connection;
           };
         case "jetstream":
-          return async () => {
-            _target.jetstream ||= jetstream(await thisProxy.connection());
+          return async (options = {}) => {
+            _target.jetstream ||= jetstream(await thisProxy.connection(), options);
             return _target.jetstream;
           };
         case "jetstreamManager":
-          return async () => {
-            _target.jetstreamManager ||= await jetstreamManager(await thisProxy.connection());
+          return async (options = {}) => {
+            _target.jetstreamManager ||= await jetstreamManager(await thisProxy.connection(), options);
             return _target.jetstreamManager;
           };
         case "Kvm":
@@ -40,16 +42,16 @@ export const createNatsContext = (config) => {
             return _target.Kvm;
           };
         case 'bucket':
-          return async (name) => {
+          return async (name, options = {}) => {
             assert(typeof name === 'string' && name.length > 0, 'name must be a non-empty string');
             const kvm = await thisProxy.Kvm();
-            _target.bucket[name] ||= await kvm.create(name);
+            _target.bucket[name] ||= await kvm.create(name, options);
             return _target.bucket[name]
           }
         case 'close':
           return async () => _target.connection.close()
         case "publish":
-          return async (k, v) => thisProxy.jetstream().then(js => js.publish(k, v))
+          return async (k, v, options = {}) => thisProxy.jetstream().then(js => js.publish(k, v, options))
         default:
           return undefined;
       }
